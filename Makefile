@@ -6,7 +6,7 @@ GOTESTSUM := go run gotest.tools/gotestsum@v1.13.0 -f testname -- ./... -race -c
 TESTFLAGS := -shuffle=on
 COVERFLAGS := -covermode=atomic
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
-GOVULNCHECK := go run golang.org/x/vuln/cmd/govulncheck@v1.10.0
+GOVULNCHECK := go run golang.org/x/vuln/cmd/govulncheck@v1.11.0
 
 help:
 	@echo "make dev"
