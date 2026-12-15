@@ -1,13 +1,10 @@
 # syntax=docker/dockerfile:1
 
-FROM golang:1.27-alpine AS builder
+# Build stages run on the build host and cross-compile to the target platform,
+# so an arm64 host does not produce an amd64 binary (or vice versa).
 
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS builder
 WORKDIR /build
-
-RUN apk add --no-cache git
-
-RUN addgroup -g 65532 -S nonroot && \
-    adduser -u 65532 -S -D -G nonroot -s /sbin/nologin nonroot
 
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod \
@@ -15,20 +12,20 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 
 COPY . .
 
-ARG GOOS=linux
-ARG GOARCH=amd64
-ARG CGO_ENABLED=0
+ARG TARGETOS
+ARG TARGETARCH
 
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=${CGO_ENABLED} GOOS=${GOOS} GOARCH=${GOARCH} \
+    CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} \
     go build -trimpath -ldflags="-s -w" -o /build/app ./cmd/app
 
-FROM scratch
+# Distroless static includes CA certificates and a nonroot user, and has no
+# shell or package manager to widen the attack surface.
+FROM gcr.io/distroless/static-debian13:nonroot
 
-COPY --from=builder /etc/passwd /etc/passwd
 COPY --from=builder /build/app /app
 
-USER nonroot
+USER nonroot:nonroot
 
 ENTRYPOINT ["/app"]
